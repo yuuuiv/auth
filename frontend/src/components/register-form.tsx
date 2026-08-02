@@ -16,12 +16,13 @@ import { Label } from "@/components/ui/label"
 import { Link, useNavigate } from "react-router"
 import { Turnstile } from '@marsidev/react-turnstile'
 import { useState } from "react"
+import { StaggeredText } from "@/components/staggered-text"
 import { useTheme } from "@/components/theme-provider"
 import { toast } from "sonner"
 import { useGlobal } from "@/components/global-provider"
 import { UseApiClient } from "@/api"
 import { hashPassword } from "@/utils"
-import { Eye, EyeClosed } from "lucide-react"
+import { Icons } from "@/components/icons"
 
 interface RegisterFormProps extends React.ComponentPropsWithoutRef<"div"> {
     ResetPass?: boolean
@@ -106,11 +107,9 @@ export function RegisterForm({
     };
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
-            <Card>
+            <Card className="auth-card">
                 <CardHeader className="text-center">
-                    <CardTitle className="text-xl">
-                        {ResetPass ? "重置密码" : "注册"}
-                    </CardTitle>
+                    <CardTitle><StaggeredText>{ResetPass ? "重置密码" : "注册"}</StaggeredText></CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-6">
@@ -137,7 +136,7 @@ export function RegisterForm({
                                         onChange={(e) => setPassword(e.target.value)}
                                     />
                                     <Button variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} >
-                                        {showPassword ? <Eye /> : <EyeClosed />}
+                                        {showPassword ? <Icons.eye /> : <Icons.eyeOff />}
                                     </Button>
                                 </div>
                             </div>
@@ -183,3 +182,5 @@ export function RegisterForm({
         </div>
     )
 }
+
+

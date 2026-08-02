@@ -1,6 +1,16 @@
 type IconProps = React.HTMLAttributes<SVGElement>
 
 export const Icons = {
+    eye: (props: IconProps) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+            <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.5" />
+        </svg>
+    ),
+    eyeOff: (props: IconProps) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+            <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.3A10.8 10.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17.4 17.4 0 0 1-3.1 3.9M6.2 6.2C3.9 8 2.5 12 2.5 12S6 19 12 19c1 0 1.9-.2 2.8-.5" />
+        </svg>
+    ),
     github: (props: IconProps) => (
         <svg viewBox="0 0 438.549 438.549" {...props}>
             <path
@@ -26,3 +36,4 @@ export const Icons = {
         </svg>
     ),
 }
+
