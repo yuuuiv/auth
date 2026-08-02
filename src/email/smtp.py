@@ -65,8 +65,12 @@ class SmtpMailClient(MailClientBase):
                 message = MIMEMultipart()
                 message['From'] = username
                 message['To'] = email
-                message['Subject'] = "Temp Mail Verify code (Temp Mail 验证码)"
-                message.attach(MIMEText(f"Your verify code is {code}", 'plain'))
+                message['Subject'] = "验证码 / Verify code"
+                message.attach(MIMEText(
+                    f"您的验证码是 {code}，{settings.verify_code_expire_seconds} 秒内有效。\n\n"
+                    f"Your verify code is {code}, valid for {settings.verify_code_expire_seconds} seconds.",
+                    'plain',
+                ))
                 smtp.sendmail(username, email, message.as_string())
                 return
         except SMTPAuthenticationError as e:
