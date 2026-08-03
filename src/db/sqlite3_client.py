@@ -1,6 +1,7 @@
 import json
 import logging
 import secrets
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
@@ -59,6 +60,14 @@ class SqliteClient(DBClientBase):
             raise HTTPException(
                 status_code=400, detail="User password incorrect"
             )
+        try:
+            with cls.sessionmaker() as session:
+                session.execute(text(
+                    "UPDATE awsl_users SET updated_at = datetime('now') WHERE user_email = :user_email"
+                ).bindparams(user_email=user.user_email))
+                session.commit()
+        except Exception as e:
+            _logger.warning(f"Failed to bump last login timestamp: {e}")
         return True
 
     @classmethod
@@ -112,3 +121,31 @@ class SqliteClient(DBClientBase):
                 status_code=400, detail=f"Failed to update user: {e}"
             )
         return True
+
+    @classmethod
+    def get_user_stats(cls) -> dict:
+        cls.init_db_client()
+        active_since = (
+            datetime.now(timezone.utc) - timedelta(days=settings.admin_active_user_window_days)
+        ).strftime("%Y-%m-%d %H:%M:%S")
+        sql = text(
+            "SELECT"
+            " (SELECT COUNT(*) FROM awsl_users) AS email_users,"
+            " (SELECT COUNT(*) FROM awsl_oauth_users) AS oauth_users,"
+            " (SELECT COUNT(*) FROM ("
+            "   SELECT user_email FROM awsl_users"
+            "   UNION SELECT user_email FROM awsl_oauth_users"
+            " )) AS total_users,"
+            " (SELECT COUNT(*) FROM ("
+            "   SELECT user_email FROM awsl_users WHERE updated_at >= :active_since"
+            "   UNION SELECT user_email FROM awsl_oauth_users WHERE updated_at >= :active_since"
+            " )) AS active_users"
+        )
+        with cls.sessionmaker() as session:
+            row = session.execute(sql.bindparams(active_since=active_since)).fetchone()
+        return {
+            "email_users": row[0],
+            "oauth_users": row[1],
+            "total_users": row[2],
+            "active_users": row[3],
+        }

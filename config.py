@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     supabase_api_key: str = Field(default="", exclude=True)
     sqlite_db_url: str = "sqlite:///db.sqlite3"
 
+    # admin console
+    admin_passwords: str = Field(default="", exclude=True)  # comma-separated
+    admin_active_user_window_days: int = 30
+
     # smtp settings
     enabled_smtp: bool = False
     mail_client_type: str = "smtp"

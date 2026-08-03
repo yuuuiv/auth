@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 
 from config import settings
+from src.admin_router import router as admin_router
 from src.auth_router import router as auth_router
 from src.info_router import router as info_router
 from src.user_router import router as user_router
@@ -27,6 +28,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(admin_router)
 app.include_router(auth_router)
 app.include_router(info_router)
 app.include_router(user_router)

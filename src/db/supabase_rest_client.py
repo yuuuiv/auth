@@ -1,6 +1,6 @@
 import logging
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -89,6 +89,17 @@ class SupabaseRestClient(DBClientBase):
             raise HTTPException(
                 status_code=400, detail="User password incorrect"
             )
+        try:
+            patch_res = requests.patch(
+                f"{cls._rest_base_url()}/awsl_users",
+                params={"user_email": f"eq.{user.user_email}"},
+                json={"updated_at": cls._updated_at()},
+                headers=cls._headers("return=minimal"),
+            )
+            if patch_res.status_code >= 400:
+                _logger.warning(f"Failed to bump last login timestamp: {cls._error_detail(patch_res)}")
+        except Exception as e:
+            _logger.warning(f"Failed to bump last login timestamp: {e}")
         return True
 
     @classmethod
@@ -107,6 +118,40 @@ class SupabaseRestClient(DBClientBase):
         if res.status_code >= 400:
             cls._raise_supabase_error("Failed to register user", res)
         return True
+
+    @classmethod
+    def get_user_stats(cls) -> dict:
+        active_since = (
+            datetime.now(timezone.utc) - timedelta(days=settings.admin_active_user_window_days)
+        ).strftime("%Y-%m-%dT%H:%M:%S")
+
+        email_res = requests.get(
+            f"{cls._rest_base_url()}/awsl_users",
+            params={"select": "user_email,updated_at"},
+            headers=cls._headers(),
+        )
+        if email_res.status_code >= 400:
+            cls._raise_supabase_error("Failed to fetch email users", email_res)
+        oauth_res = requests.get(
+            f"{cls._rest_base_url()}/awsl_oauth_users",
+            params={"select": "user_email,updated_at"},
+            headers=cls._headers(),
+        )
+        if oauth_res.status_code >= 400:
+            cls._raise_supabase_error("Failed to fetch oauth users", oauth_res)
+
+        email_rows = email_res.json()
+        oauth_rows = oauth_res.json()
+        all_rows = email_rows + oauth_rows
+        return {
+            "email_users": len(email_rows),
+            "oauth_users": len(oauth_rows),
+            "total_users": len({r["user_email"] for r in all_rows}),
+            "active_users": len({
+                r["user_email"] for r in all_rows
+                if (r.get("updated_at") or "") >= active_since
+            }),
+        }
 
     @classmethod
     def update_oauth_user(cls, user: User) -> bool:

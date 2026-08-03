@@ -41,3 +41,7 @@ class DBClientBase(metaclass=MetaDBClient):
     @classmethod
     def update_oauth_user(cls, user: User) -> bool:
         return True
+
+    @classmethod
+    def get_user_stats(cls) -> dict:
+        return {"total_users": 0, "email_users": 0, "oauth_users": 0, "active_users": 0}
