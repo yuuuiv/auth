@@ -279,6 +279,33 @@ OAuth / Web3 回调处理，返回临时授权码。
 
 ---
 
+### 管理员接口
+
+> 需要配置 `admin_passwords` 环境变量，留空则接口直接拒绝所有请求。
+
+#### `POST /api/admin/stats`
+
+用密码换全局用户统计（邮箱注册 + OAuth 登录，按 `admin_active_user_window_days` 窗口算活跃）。这两张用户表没有 `app_id` 区分归属，统计是这个 auth 部署下的全局数字，不分应用。
+
+**请求体：**
+
+```json
+{ "password": "..." }
+```
+
+**响应：**
+
+```json
+{
+    "email_users": 3,
+    "oauth_users": 5,
+    "total_users": 7,
+    "active_users": 4
+}
+```
+
+---
+
 ### 临时邮箱桥接接口
 
 > 需要配置 `temp_mail_api_base` 和 `temp_mail_admin_auth` 环境变量。
@@ -354,6 +381,10 @@ db_client_type=supabase_rest          # 可选: sqlite3 / supabase_rest
 supabase_api_url=
 supabase_api_key=                     # 推荐使用 service_role key
 sqlite_db_url=sqlite:///db.sqlite3
+
+# ========== 管理员控制台 (可选) ==========
+admin_passwords=                      # 逗号分隔，POST /api/admin/stats 用，留空则接口直接拒绝
+admin_active_user_window_days=30      # 统计"活跃用户"的时间窗口
 
 # ========== 缓存客户端 ==========
 cache_client_type=upstash             # 可选: memory / redis / upstash
