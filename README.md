@@ -300,7 +300,42 @@ OAuth / Web3 回调处理，返回临时授权码。
     "email_users": 3,
     "oauth_users": 5,
     "total_users": 7,
-    "active_users": 4
+    "active_users": 4,
+    "active_users_7d": 2,
+    "new_users_7d": 1,
+    "new_users_30d": 3,
+    "by_login_type": [
+        { "login_type": "email", "count": 3 },
+        { "login_type": "github", "count": 4 },
+        { "login_type": "google", "count": 1 }
+    ]
+}
+```
+
+#### `POST /api/admin/users`
+
+分页拉账号明细列表，两张表合并后按最后活跃时间倒序。`query` 支持按邮箱/用户名模糊匹配，`limit` 服务端上限 200。
+
+**请求体：**
+
+```json
+{ "password": "...", "limit": 50, "offset": 0, "query": "" }
+```
+
+**响应：**
+
+```json
+{
+    "results": [
+        {
+            "user_email": "someone@example.com",
+            "user_name": "someone",
+            "login_type": "github",
+            "created_at": "2026-07-01T10:00:00",
+            "updated_at": "2026-08-05T09:12:00"
+        }
+    ],
+    "count": 7
 }
 ```
 
@@ -383,7 +418,7 @@ supabase_api_key=                     # 推荐使用 service_role key
 sqlite_db_url=sqlite:///db.sqlite3
 
 # ========== 管理员控制台 (可选) ==========
-admin_passwords=                      # 逗号分隔，POST /api/admin/stats 用，留空则接口直接拒绝
+admin_passwords=                      # 逗号分隔，POST /api/admin/stats、/api/admin/users 用，留空则接口直接拒绝
 admin_active_user_window_days=30      # 统计"活跃用户"的时间窗口
 
 # ========== 缓存客户端 ==========

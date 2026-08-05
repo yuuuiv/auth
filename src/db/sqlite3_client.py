@@ -122,12 +122,14 @@ class SqliteClient(DBClientBase):
             )
         return True
 
+    @staticmethod
+    def _days_ago(days: int) -> str:
+        return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+
     @classmethod
     def get_user_stats(cls) -> dict:
         cls.init_db_client()
-        active_since = (
-            datetime.now(timezone.utc) - timedelta(days=settings.admin_active_user_window_days)
-        ).strftime("%Y-%m-%d %H:%M:%S")
+        active_since = cls._days_ago(settings.admin_active_user_window_days)
         sql = text(
             "SELECT"
             " (SELECT COUNT(*) FROM awsl_users) AS email_users,"
@@ -139,13 +141,76 @@ class SqliteClient(DBClientBase):
             " (SELECT COUNT(*) FROM ("
             "   SELECT user_email FROM awsl_users WHERE updated_at >= :active_since"
             "   UNION SELECT user_email FROM awsl_oauth_users WHERE updated_at >= :active_since"
-            " )) AS active_users"
+            " )) AS active_users,"
+            " (SELECT COUNT(*) FROM ("
+            "   SELECT user_email FROM awsl_users WHERE updated_at >= :active_7d"
+            "   UNION SELECT user_email FROM awsl_oauth_users WHERE updated_at >= :active_7d"
+            " )) AS active_users_7d,"
+            " (SELECT COUNT(*) FROM ("
+            "   SELECT user_email FROM awsl_users WHERE created_at >= :new_7d"
+            "   UNION SELECT user_email FROM awsl_oauth_users WHERE created_at >= :new_7d"
+            " )) AS new_users_7d,"
+            " (SELECT COUNT(*) FROM ("
+            "   SELECT user_email FROM awsl_users WHERE created_at >= :new_30d"
+            "   UNION SELECT user_email FROM awsl_oauth_users WHERE created_at >= :new_30d"
+            " )) AS new_users_30d"
+        )
+        breakdown_sql = text(
+            "SELECT login_type, COUNT(*) AS cnt FROM awsl_oauth_users"
+            " GROUP BY login_type ORDER BY cnt DESC"
         )
         with cls.sessionmaker() as session:
-            row = session.execute(sql.bindparams(active_since=active_since)).fetchone()
+            row = session.execute(sql.bindparams(
+                active_since=active_since,
+                active_7d=cls._days_ago(7),
+                new_7d=cls._days_ago(7),
+                new_30d=cls._days_ago(30),
+            )).fetchone()
+            breakdown = session.execute(breakdown_sql).fetchall()
+        by_login_type = [{"login_type": "email", "count": row[0]}]
+        by_login_type += [{"login_type": r[0] or "unknown", "count": r[1]} for r in breakdown]
+        by_login_type.sort(key=lambda d: -d["count"])
         return {
             "email_users": row[0],
             "oauth_users": row[1],
             "total_users": row[2],
             "active_users": row[3],
+            "active_users_7d": row[4],
+            "new_users_7d": row[5],
+            "new_users_30d": row[6],
+            "by_login_type": by_login_type,
+        }
+
+    @classmethod
+    def list_users(cls, limit: int = 50, offset: int = 0, query: str = "") -> dict:
+        cls.init_db_client()
+        # 两张表结构不同，UNION ALL 成同一组列再统一排序分页
+        base = (
+            "SELECT user_email, user_name, 'email' AS login_type, created_at, updated_at"
+            " FROM awsl_users WHERE (:q = '' OR user_email LIKE :like OR user_name LIKE :like)"
+            " UNION ALL"
+            " SELECT user_email, user_name, login_type, created_at, updated_at"
+            " FROM awsl_oauth_users WHERE (:q = '' OR user_email LIKE :like OR user_name LIKE :like)"
+        )
+        params = {"q": query, "like": f"%{query}%"}
+        with cls.sessionmaker() as session:
+            count = session.execute(
+                text(f"SELECT COUNT(*) FROM ({base})").bindparams(**params)
+            ).fetchone()[0]
+            rows = session.execute(
+                text(f"{base} ORDER BY updated_at DESC LIMIT :limit OFFSET :offset")
+                .bindparams(**params, limit=limit, offset=offset)
+            ).fetchall()
+        return {
+            "results": [
+                {
+                    "user_email": r[0],
+                    "user_name": r[1],
+                    "login_type": r[2],
+                    "created_at": r[3],
+                    "updated_at": r[4],
+                }
+                for r in rows
+            ],
+            "count": count,
         }

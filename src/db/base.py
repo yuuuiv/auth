@@ -44,4 +44,17 @@ class DBClientBase(metaclass=MetaDBClient):
 
     @classmethod
     def get_user_stats(cls) -> dict:
-        return {"total_users": 0, "email_users": 0, "oauth_users": 0, "active_users": 0}
+        return {
+            "total_users": 0,
+            "email_users": 0,
+            "oauth_users": 0,
+            "active_users": 0,
+            "active_users_7d": 0,
+            "new_users_7d": 0,
+            "new_users_30d": 0,
+            "by_login_type": [],
+        }
+
+    @classmethod
+    def list_users(cls, limit: int = 50, offset: int = 0, query: str = "") -> dict:
+        return {"results": [], "count": 0}

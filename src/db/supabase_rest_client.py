@@ -120,37 +120,105 @@ class SupabaseRestClient(DBClientBase):
         return True
 
     @classmethod
-    def get_user_stats(cls) -> dict:
-        active_since = (
-            datetime.now(timezone.utc) - timedelta(days=settings.admin_active_user_window_days)
-        ).strftime("%Y-%m-%dT%H:%M:%S")
+    def _iso_days_ago(cls, days: int) -> str:
+        return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
 
+    @classmethod
+    def _fetch_all_rows(cls) -> tuple[list, list]:
+        """拉回两张表的账号行。用户量是几十级别，一次全取比分页往返更省事；
+        真涨到几千再改成服务端聚合也不迟。"""
         email_res = requests.get(
             f"{cls._rest_base_url()}/awsl_users",
-            params={"select": "user_email,updated_at"},
+            params={"select": "user_email,user_name,created_at,updated_at"},
             headers=cls._headers(),
         )
         if email_res.status_code >= 400:
             cls._raise_supabase_error("Failed to fetch email users", email_res)
         oauth_res = requests.get(
             f"{cls._rest_base_url()}/awsl_oauth_users",
-            params={"select": "user_email,updated_at"},
+            params={"select": "user_email,user_name,login_type,created_at,updated_at"},
             headers=cls._headers(),
         )
         if oauth_res.status_code >= 400:
             cls._raise_supabase_error("Failed to fetch oauth users", oauth_res)
+        return email_res.json(), oauth_res.json()
 
-        email_rows = email_res.json()
-        oauth_rows = oauth_res.json()
+    @classmethod
+    def get_user_stats(cls) -> dict:
+        active_since = cls._iso_days_ago(settings.admin_active_user_window_days)
+        active_since_7d = cls._iso_days_ago(7)
+        new_since_7d = cls._iso_days_ago(7)
+        new_since_30d = cls._iso_days_ago(30)
+
+        email_rows, oauth_rows = cls._fetch_all_rows()
         all_rows = email_rows + oauth_rows
+
+        by_login_type: dict[str, int] = {"email": len(email_rows)}
+        for row in oauth_rows:
+            key = row.get("login_type") or "unknown"
+            by_login_type[key] = by_login_type.get(key, 0) + 1
+
+        def active_within(since: str) -> int:
+            return len({
+                r["user_email"] for r in all_rows
+                if (r.get("updated_at") or "") >= since
+            })
+
+        def created_within(since: str) -> int:
+            return len({
+                r["user_email"] for r in all_rows
+                if (r.get("created_at") or "") >= since
+            })
+
         return {
             "email_users": len(email_rows),
             "oauth_users": len(oauth_rows),
             "total_users": len({r["user_email"] for r in all_rows}),
-            "active_users": len({
-                r["user_email"] for r in all_rows
-                if (r.get("updated_at") or "") >= active_since
-            }),
+            "active_users": active_within(active_since),
+            "active_users_7d": active_within(active_since_7d),
+            "new_users_7d": created_within(new_since_7d),
+            "new_users_30d": created_within(new_since_30d),
+            "by_login_type": [
+                {"login_type": k, "count": v}
+                for k, v in sorted(by_login_type.items(), key=lambda kv: -kv[1])
+            ],
+        }
+
+    @classmethod
+    def list_users(cls, limit: int = 50, offset: int = 0, query: str = "") -> dict:
+        email_rows, oauth_rows = cls._fetch_all_rows()
+        merged = [
+            {
+                "user_email": r.get("user_email"),
+                "user_name": r.get("user_name"),
+                "login_type": "email",
+                "created_at": r.get("created_at"),
+                "updated_at": r.get("updated_at"),
+            }
+            for r in email_rows
+        ] + [
+            {
+                "user_email": r.get("user_email"),
+                "user_name": r.get("user_name"),
+                "login_type": r.get("login_type") or "unknown",
+                "created_at": r.get("created_at"),
+                "updated_at": r.get("updated_at"),
+            }
+            for r in oauth_rows
+        ]
+
+        if query:
+            needle = query.lower()
+            merged = [
+                r for r in merged
+                if needle in (r["user_email"] or "").lower()
+                or needle in (r["user_name"] or "").lower()
+            ]
+
+        merged.sort(key=lambda r: r.get("updated_at") or "", reverse=True)
+        return {
+            "results": merged[offset:offset + limit],
+            "count": len(merged),
         }
 
     @classmethod
