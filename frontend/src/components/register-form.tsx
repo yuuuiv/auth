@@ -22,6 +22,7 @@ import { useGlobal } from "@/components/global-provider"
 import { UseApiClient } from "@/api"
 import { hashPassword } from "@/utils"
 import { Eye, EyeClosed } from "lucide-react"
+import { UutixRegisterPanel, UutixEmailDisabledPanel } from "@/components/uutix/register-panel"
 
 interface RegisterFormProps extends React.ComponentPropsWithoutRef<"div"> {
     ResetPass?: boolean
@@ -34,7 +35,7 @@ export function RegisterForm({
     ...props
 }: RegisterFormProps) {
     const { theme } = useTheme()
-    const { settings } = useGlobal()
+    const { settings, isUutixApp } = useGlobal()
     const { apiFetch } = UseApiClient()
     const navigate = useNavigate()
     const [token, setToken] = useState<string | null>(null)
@@ -43,7 +44,9 @@ export function RegisterForm({
     const [showPassword, setShowPassword] = useState(false);
     const [code, setCode] = useState<string>("")
     const [verifyCodeTimeout, setVerifyCodeTimeout] = useState<number>(0)
-    if (!settings.enabled_smtp) return null;
+    if (!settings.enabled_smtp) {
+        return isUutixApp ? <UutixEmailDisabledPanel resetPass={Boolean(ResetPass)} /> : null;
+    }
     const sendVerificationCode = async () => {
         if (!email) {
             toast.error("请输入邮箱");
@@ -104,6 +107,34 @@ export function RegisterForm({
             toast.error((error as Error).message || "注册失败");
         }
     };
+    if (isUutixApp) {
+        return (
+            <UutixRegisterPanel
+                resetPass={Boolean(ResetPass)}
+                email={email}
+                password={password}
+                code={code}
+                showPassword={showPassword}
+                verifyCodeTimeout={verifyCodeTimeout}
+                turnstile={settings.cf_turnstile_site_key ? (
+                    <Turnstile
+                        siteKey={settings.cf_turnstile_site_key}
+                        options={{
+                            theme: theme,
+                            language: 'zh-CN',
+                        }}
+                        onSuccess={setToken} />
+                ) : undefined}
+                onEmailChange={setEmail}
+                onPasswordChange={setPassword}
+                onCodeChange={setCode}
+                onToggleShowPassword={() => setShowPassword(!showPassword)}
+                onSendVerificationCode={sendVerificationCode}
+                onSubmit={emailSignup}
+            />
+        )
+    }
+
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             <Card>

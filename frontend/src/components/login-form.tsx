@@ -18,6 +18,7 @@ import { useNavigate } from "react-router";
 import { Eye, EyeClosed } from "lucide-react"
 import { useGlobal } from "@/components/global-provider"
 import { LoginType } from "@/type"
+import { UutixLoginPanel } from "@/components/uutix/login-panel"
 
 export function LoginForm({
     className,
@@ -28,7 +29,7 @@ export function LoginForm({
     const [email, setEmail] = useState<string>("")
     const [password, setPassword] = useState<string>("")
     const [showPassword, setShowPassword] = useState(false);
-    const { settings } = useGlobal();
+    const { settings, isUutixApp } = useGlobal();
     const hasOauthProvider = Boolean(
         settings.enabled_github ||
         settings.enabled_google ||
@@ -79,6 +80,22 @@ export function LoginForm({
         }
         return;
     };
+    if (isUutixApp) {
+        return (
+            <UutixLoginPanel
+                settings={settings}
+                email={email}
+                password={password}
+                showPassword={showPassword}
+                onEmailChange={setEmail}
+                onPasswordChange={setPassword}
+                onToggleShowPassword={() => setShowPassword(!showPassword)}
+                onOauthLogin={onOauthLogin}
+                onEmailLogin={emailLogin}
+            />
+        )
+    }
+
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             <Card>

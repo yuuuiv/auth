@@ -264,3 +264,170 @@ h1, h2, h3, .font-bold {
 code, pre, input[type="email"] {
   font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Code', monospace;
 }
+
+/* ============================================================
+   UUTIX 协作调度台 —— 作用域主题
+   ------------------------------------------------------------
+   全部挂在 [data-app="uutix"] 下（由 GlobalProvider 写到 <html>），
+   因此 Temp Mail 的取值完全不受影响。放在文件末尾是为了在同等
+   特异性下覆盖上面的 :root；深色一档用 [data-app="uutix"].dark
+   提高特异性，压过 .dark。
+
+   视觉方向「调度板」：中性石墨/纸张底色 + 唯一一个琥珀信号色。
+   琥珀的实色块只留给主操作按钮，保证登录始终是页面视觉重点。
+   ============================================================ */
+
+[data-app="uutix"] {
+  --uutix-canvas: #f4f2ed;
+  --uutix-surface: #ffffff;
+  --uutix-inset: #f7f5f1;
+  --uutix-inset-hover: #efece5;
+  --uutix-edge: #ded9d0;
+  --uutix-edge-strong: #c9c2b6;
+  --uutix-edge-soft: #e9e5de;
+  --uutix-ink: #1a1d21;
+  --uutix-ink-dim: #575d66;
+  --uutix-ink-faint: #6e747d;
+  --uutix-signal: #d98f1e;
+  --uutix-signal-hover: #c27d14;
+  --uutix-on-signal: #1a1206;
+  --uutix-alert-bg: #fdf0ee;
+  --uutix-alert-edge: #e5b7ae;
+  --uutix-alert-ink: #8e2f22;
+
+  /* 调度板图形 */
+  --uutix-rule: #c9c2b6;
+  --uutix-grid: #e3ded6;
+  --uutix-node: #b5aea2;
+  --uutix-block: #cfc8bb;
+  --uutix-block-fill: #fbfaf7;
+  --uutix-block-active: #ebcb98;
+  --uutix-connector: #b5aea2;
+
+  /* 映射到 shadcn 令牌，使复用的 ui/* 组件自动跟随本主题 */
+  --radius: 0.25rem;
+  --background: var(--uutix-canvas);
+  --foreground: var(--uutix-ink);
+  --card: var(--uutix-surface);
+  --card-foreground: var(--uutix-ink);
+  --popover: var(--uutix-surface);
+  --popover-foreground: var(--uutix-ink);
+  --primary: var(--uutix-signal);
+  --primary-foreground: var(--uutix-on-signal);
+  --secondary: var(--uutix-inset);
+  --secondary-foreground: var(--uutix-ink);
+  --muted: var(--uutix-inset);
+  --muted-foreground: var(--uutix-ink-dim);
+  --accent: var(--uutix-inset-hover);
+  --accent-foreground: var(--uutix-ink);
+  --destructive: #a8382a;
+  --border: var(--uutix-edge);
+  --input: var(--uutix-edge-strong);
+  --ring: #a9690f;
+}
+
+[data-app="uutix"].dark {
+  --uutix-canvas: #0f1216;
+  --uutix-surface: #161a20;
+  --uutix-inset: #1b2027;
+  --uutix-inset-hover: #222831;
+  --uutix-edge: #272d36;
+  --uutix-edge-strong: #333b46;
+  --uutix-edge-soft: #1e232a;
+  --uutix-ink: #e9ecf0;
+  --uutix-ink-dim: #a2abb8;
+  --uutix-ink-faint: #7c8593;
+  --uutix-signal: #efa83c;
+  --uutix-signal-hover: #f7b856;
+  --uutix-on-signal: #16120a;
+  --uutix-alert-bg: #2a1714;
+  --uutix-alert-edge: #5a2b24;
+  --uutix-alert-ink: #f0a79c;
+
+  --uutix-rule: #333b46;
+  --uutix-grid: #232a33;
+  --uutix-node: #4a545f;
+  --uutix-block: #3a434f;
+  --uutix-block-fill: #1a1f26;
+  --uutix-block-active: #6e5220;
+  --uutix-connector: #4a545f;
+
+  --destructive: #e4776a;
+  --ring: var(--uutix-signal);
+}
+
+/* 调度台不用 Temp Mail 的青灰径向渐变，改为纯净的板面底色 */
+[data-app="uutix"] body {
+  background: var(--uutix-canvas);
+}
+
+[data-app="uutix"] .uutix-mono {
+  font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Code', monospace;
+}
+
+/* 等宽小标签：调度板上的刻度感 */
+[data-app="uutix"] .uutix-eyebrow {
+  font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Code', monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* 键盘焦点：琥珀实线描边，在明暗两套下都有足够对比 */
+[data-app="uutix"] :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* 调度板上缓慢扫过的「当前时刻」竖线。位移单位是 SVG user unit，
+   因此随 viewBox 一起缩放，不需要 JS 参与。 */
+@keyframes uutix-sweep {
+  0% { transform: translateX(0); opacity: 0; }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { transform: translateX(480px); opacity: 0; }
+}
+
+.uutix-sweep {
+  animation: uutix-sweep 14s linear infinite;
+}
+
+/* 回调页的不确定进度条 */
+.uutix-progress {
+  position: relative;
+  height: 3px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--uutix-inset);
+}
+
+.uutix-progress > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  border-radius: 1px;
+  background: var(--uutix-signal);
+  animation: uutix-indeterminate 1.6s ease-in-out infinite;
+}
+
+@keyframes uutix-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(363%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uutix-sweep {
+    animation: none;
+  }
+
+  .uutix-progress > span {
+    animation: none;
+    width: 100%;
+    opacity: 0.55;
+  }
+}

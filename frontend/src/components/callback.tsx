@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useGlobal } from "@/components/global-provider";
 import { toast } from "sonner";
 import { UseApiClient } from "@/api";
+import { UutixCallbackPanel } from "@/components/uutix/callback-panel";
 
 export function Callback({
     className,
@@ -15,7 +16,7 @@ export function Callback({
     const navigate = useNavigate()
     const { apiFetch } = UseApiClient()
     const [URLSearchParams] = useSearchParams();
-    const { appIdSession } = useGlobal();
+    const { appIdSession, isUutixApp } = useGlobal();
     const [failed, setFailed] = useState(false);
     useEffect(() => {
         if (!loginType) {
@@ -65,6 +66,10 @@ export function Callback({
         }
         loginApiCall();
     }, []);
+
+    if (isUutixApp) {
+        return <UutixCallbackPanel loginType={loginType} failed={failed} />
+    }
 
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
