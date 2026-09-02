@@ -45,15 +45,24 @@ type GlobalSettings = {
 
 const GlobalContext = createContext<GlobalProviderState>(initialState)
 
+function initialAppId(): string {
+    const queryAppId = new URLSearchParams(window.location.search).get("app_id")
+    if (queryAppId) return queryAppId
+
+    const continuesExistingLogin = /^\/(?:register|reset_pass|callback(?:\/|$))/.test(
+        window.location.pathname,
+    )
+    return continuesExistingLogin
+        ? sessionStorage.getItem("appIdSession") || "demo"
+        : "demo"
+}
+
 export function GlobalProvider(
     { children }: { children: React.ReactNode }
 ) {
     const { apiFetch } = UseApiClient()
     const [isLoading, setIsLoading] = useState(false);
-    const [appIdSession, setAppIdSession] = useState<string>(
-        () => (new URLSearchParams(window.location.search).get("app_id")) ||
-            (sessionStorage.getItem("appIdSession")) || "demo"
-    )
+    const [appIdSession, setAppIdSession] = useState<string>(initialAppId)
     const [jwtSession, setJwtSession] = useState<string>(
         () => (sessionStorage.getItem("jwtSession")) || ""
     )
@@ -63,7 +72,11 @@ export function GlobalProvider(
 
     useEffect(() => {
         const appId = new URLSearchParams(window.location.search).get("app_id");
-        if (appId) sessionStorage.setItem("appIdSession", appId);
+        if (appId) {
+            sessionStorage.setItem("appIdSession", appId);
+        } else if (window.location.pathname === "/" || window.location.pathname === "/login") {
+            sessionStorage.removeItem("appIdSession");
+        }
         const fetchSettings = async () => {
             try {
                 const settings_res = await apiFetch<GlobalSettings>('/api/settings');
