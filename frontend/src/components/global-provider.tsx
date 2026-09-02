@@ -103,12 +103,16 @@ export function GlobalProvider(
     // 里作用域化的 UUTIX 主题变量用。放在 <html> 上是为了让 sonner 这类
     // 挂到 body 的 portal 也能拿到同一套变量。
     useEffect(() => {
+        const appIcon = document.querySelector<HTMLLinkElement>("#app-icon")
+
         if (isUutixApp) {
             document.documentElement.dataset.app = UUTIX_APP_ID
             document.title = UUTIX_COPY.documentTitle.base
+            appIcon?.setAttribute("href", "/07_icon.png")
         } else {
             delete document.documentElement.dataset.app
             document.title = "Auth"
+            appIcon?.setAttribute("href", "/favicon.ico")
         }
     }, [isUutixApp]);
 
