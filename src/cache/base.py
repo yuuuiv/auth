@@ -36,5 +36,10 @@ class TokenClientBase(metaclass=MetaTokenClient):
         return None
 
     @classmethod
+    def consume_token(cls, key: str) -> Optional[str]:
+        """Return a token once and remove it atomically when the backend supports it."""
+        return None
+
+    @classmethod
     def check_rate_limit(cls, key: str, time_window_seconds: int, max_requests: int) -> None:
         return

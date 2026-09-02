@@ -57,6 +57,26 @@ class UpstashTokenClient(TokenClientBase):
         return None
 
     @classmethod
+    def consume_token(cls, key: str) -> Optional[str]:
+        try:
+            res = requests.post(
+                f"{settings.upstash_api_url}",
+                json=["GETDEL", key],
+                headers={
+                    "Authorization": f"Bearer {settings.upstash_api_token}",
+                    "Content-Type": "application/json",
+                },
+                timeout=10,
+            )
+            if res.status_code != 200:
+                _logger.error(f"Consume token failed: {res.status_code}")
+                return None
+            return res.json().get("result")
+        except Exception as e:
+            _logger.error(f"Consume token failed: {e}")
+        return None
+
+    @classmethod
     def check_rate_limit(cls, key: str, time_window_seconds: int, max_requests: int) -> None:
         # user zest to check rate limit
         cur_timestamp = int(time.time())

@@ -51,6 +51,17 @@ class MemoryTokenClient(TokenClientBase):
             return None
 
     @classmethod
+    def consume_token(cls, key: str) -> Optional[str]:
+        try:
+            token, _expire_seconds = cls.token_cache.pop(key)
+            return token
+        except KeyError:
+            return None
+        except Exception as e:
+            _logger.error(f"Consume token failed: {e}")
+            return None
+
+    @classmethod
     def check_rate_limit(cls, key: str, time_window_seconds: int, max_requests: int) -> None:
         cur_timestamp = int(time.time())
         try:

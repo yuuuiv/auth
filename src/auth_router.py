@@ -2,6 +2,7 @@ import jwt
 import uuid
 import datetime
 import logging
+import secrets
 
 from fastapi import APIRouter, HTTPException
 
@@ -65,12 +66,20 @@ def oauth(oauth_body: OauthBody):
 
 @router.post("/api/token", tags=["Auth"])
 def token(token_body: TokenBody):
+    app_settings = settings.app_settings.get(token_body.app_id)
+    if not app_settings or not secrets.compare_digest(
+        token_body.app_secret,
+        app_settings.app_secret,
+    ):
+        raise HTTPException(
+            status_code=401, detail="Invalid app credentials"
+        )
     token_client = TokenClientBase.get_client()
     if not token_client:
         raise HTTPException(
             status_code=400, detail="Token client not found"
         )
-    jwt_value = token_client.get_token(f"{token_body.app_id}:{token_body.code}")
+    jwt_value = token_client.consume_token(f"{token_body.app_id}:{token_body.code}")
     if not jwt_value:
         raise HTTPException(
             status_code=400, detail="Token not found or expired"
